@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biology Exam System — University Standard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --deep: #0a0f1e;
+    --panel: #111827;
+    --card: #1a2235;
+    --accent: #00d4aa;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: #1e2d47;
+    --glow: 0 0 30px rgba(0,212,170,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCREENS ── */
+  .screen { position: relative; z-index: 1; min-height: 100vh; }
+  .screen.hidden { display: none !important; }
+
+  /* ── HOME SCREEN ── */
+  #home-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 48px;
+  }
+
+  .logo-area { text-align: center; }
+
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0,212,170,0.1);
+    border: 1px solid rgba(0,212,170,0.3);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .pulse-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+
+  h1.main-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 64px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  h1.main-title span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── TOPIC GRID ── */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .topic-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .topic-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .topic-card:hover {
+    border-color: var(--card-accent);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  .topic-card:hover::before { opacity: 1; }
+
+  .topic-icon {
+    font-size: 36px;
+    width: 64px; height: 64px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.04);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .topic-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .topic-meta {
+    display: flex; gap: 12px; align-items: center;
+  }
+
+  .meta-pill {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  .topic-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .start-btn-small {
+    margin-top: auto;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--card-accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .start-btn-small svg { transition: transform 0.2s; }
+  .topic-card:hover .start-btn-small svg { transform: translateX(4px); }
+
+  /* ── EXAM SCREEN ── */
+  #exam-screen {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER BAR ── */
+  .exam-header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,15,30,0.9);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .header-topic {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    flex: 1;
+  }
+
+  .header-topic span {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    display: block;
+  }
+
+  /* ── TIMER ── */
+  .timer-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .timer-ring {
+    position: relative;
+    width: 44px; height: 44px;
+  }
+
+  .timer-ring svg {
+    position: absolute; inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  .timer-ring circle {
+    fill: none;
+    stroke-width: 3;
+  }
+
+  .ring-bg { stroke: rgba(255,255,255,0.08); }
+  .ring-fill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-dasharray: 119.4;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.5s;
+  }
+
+  .timer-text {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .timer-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 48px;
+  }
+
+  .timer-label.urgent { color: var(--danger); animation: blink 1s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* ── TOPIC SWITCHER ── */
+  .topic-switcher-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .topic-switcher-btn:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── TOPIC DRAWER ── */
+  .topic-drawer {
+    position: fixed; top: 64px; right: 0; bottom: 0;
+    width: 320px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    z-index: 200;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    overflow-y: auto;
+    padding: 20px;
+  }
+
+  .topic-drawer.open { transform: translateX(0); }
+
+  .drawer-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: #fff;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .drawer-topic {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    margin-bottom: 8px;
+  }
+
+  .drawer-topic:hover {
+    background: rgba(255,255,255,0.04);
+    border-color: var(--border);
+  }
+
+  .drawer-topic.active {
+    background: rgba(0,212,170,0.08);
+    border-color: rgba(0,212,170,0.3);
+  }
+
+  .drawer-topic-icon { font-size: 24px; }
+  .drawer-topic-name { font-weight: 500; font-size: 14px; color: var(--text); }
+  .drawer-topic-count { font-size: 11px; color: var(--muted); }
+
+  .drawer-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 199;
+    display: none;
+  }
+
+  .drawer-overlay.open { display: block; }
+
+  /* ── PROGRESS ── */
+  .progress-bar-wrap {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    position: sticky; top: 64px; z-index: 99;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s ease;
+  }
+
+  /* ── EXAM BODY ── */
+  .exam-body {
+    flex: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 100px;
+    width: 100%;
+  }
+
+  /* ── QUESTION NAV ── */
+  .q-nav {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 32px;
+  }
+
+  .q-dot {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .q-dot:hover { border-color: var(--accent); color: var(--accent); }
+  .q-dot.answered { background: rgba(0,212,170,0.15); border-color: var(--accent); color: var(--accent); }
+  .q-dot.current { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+  /* ── QUESTION CARD ── */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    margin-bottom: 24px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .q-number::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .q-text {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #fff;
+    font-weight: 400;
+    margin-bottom: 28px;
+  }
+
+  /* ── OPTIONS ── */
+  .options-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .option {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 20px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(255,255,255,0.02);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option:hover:not(.locked) {
+    border-color: var(--accent);
+    background: rgba(0,212,170,0.06);
+  }
+
+  .option.selected:not(.locked) {
+    border-color: var(--accent);
+    background: rgba(0,212,170,0.1);
+  }
+
+  .option.selected.locked.correct {
+    border-color: var(--success);
+    background: rgba(34,197,94,0.12);
+  }
+
+  .option.selected.locked.wrong {
+    border-color: var(--danger);
+    background: rgba(239,68,68,0.12);
+  }
+
+  .option.locked.correct-answer {
+    border-color: var(--success);
+    background: rgba(34,197,94,0.08);
+  }
+
+  .option-letter {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .option.selected .option-letter {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .option.locked.correct-answer .option-letter {
+    background: var(--success);
+    border-color: var(--success);
+    color: #000;
+  }
+
+  .option.selected.locked.wrong .option-letter {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
+  .option-text {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    padding-top: 4px;
+  }
+
+  .option-mark {
+    margin-left: auto;
+    font-size: 16px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  /* ── NAV BUTTONS ── */
+  .nav-buttons {
+    display: flex; gap: 12px; align-items: center;
+    margin-top: 8px;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: 'Inter', sans-serif;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .btn-ghost {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-primary:hover { background: #00bfa0; transform: translateY(-1px); }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .btn-danger:hover { background: #dc2626; }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  .q-counter {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ── RESULTS SCREEN ── */
+  #results-screen {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .score-ring-wrap {
+    display: flex; justify-content: center;
+    margin: 32px 0;
+  }
+
+  .score-ring {
+    position: relative;
+    width: 160px; height: 160px;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .score-pct {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .score-label { font-size: 12px; color: var(--muted); }
+
+  .grade-badge {
+    display: inline-block;
+    padding: 6px 20px;
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* ── REVIEW SECTION ── */
+  .review-section { margin-top: 8px; }
+
+  .review-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: #fff;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .review-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .review-item.r-correct { border-left: 3px solid var(--success); }
+  .review-item.r-wrong { border-left: 3px solid var(--danger); }
+  .review-item.r-skipped { border-left: 3px solid var(--accent3); }
+
+  .review-q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .status-chip {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .chip-correct { background: rgba(34,197,94,0.15); color: var(--success); }
+  .chip-wrong { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .chip-skipped { background: rgba(245,158,11,0.15); color: var(--accent3); }
+
+  .review-q-text {
+    font-size: 15px;
+    color: #fff;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .review-answers {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .review-opt {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid transparent;
+  }
+
+  .review-opt.ro-correct {
+    background: rgba(34,197,94,0.08);
+    border-color: rgba(34,197,94,0.3);
+    color: var(--success);
+  }
+
+  .review-opt.ro-wrong {
+    background: rgba(239,68,68,0.08);
+    border-color: rgba(239,68,68,0.3);
+    color: var(--danger);
+  }
+
+  .review-opt.ro-neutral { color: var(--muted); }
+
+  .review-opt-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    width: 20px;
+    flex-shrink: 0;
+  }
+
+  .action-row {
+    display: flex; gap: 12px; justify-content: center;
+    margin-top: 40px; flex-wrap: wrap;
+  }
+
+  /* ── TOOLTIP ── */
+  .explanation-box {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: rgba(124,58,237,0.08);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 8px;
+    font-size: 13px;
+    color: #c4b5fd;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .explanation-box.show { display: block; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .exam-header { padding: 0 14px; gap: 12px; }
+    .exam-body { padding: 24px 14px 80px; }
+    .question-card { padding: 22px; }
+    .topic-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── FINISH EARLY ── */
+  .finish-banner {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 24px;
+    display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    z-index: 50;
+  }
+
+  .finish-banner p { font-size: 13px; color: var(--muted); }
+  .finish-banner strong { color: var(--text); }
+
+  /* ── MODAL (time's up) ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    display: none;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    animation: popIn 0.3s ease;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-emoji { font-size: 48px; margin-bottom: 16px; }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .modal-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HOME ═══════════════════════════════ -->
+<div id="home-screen" class="screen">
+  <div class="logo-area">
+    <div class="logo-badge"><span class="pulse-dot"></span> University Biology Examination</div>
+    <h1 class="main-title">Biology <span>Exam</span><br>Question Bank</h1>
+    <p class="subtitle">45 Questions per Topic · 30-Minute Timer · Instant Review</p>
+  </div>
+
+  <div class="topic-grid" id="topic-grid"></div>
+</div>
+
+<!-- ═══════════════════════════════ EXAM ═══════════════════════════════ -->
+<div id="exam-screen" class="screen hidden">
+
+  <!-- Header -->
+  <header class="exam-header">
+    <div class="header-topic">
+      <span id="header-topic-label">Topic</span>
+      <span id="header-topic-name"></span>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="44" height="44" viewBox="0 0 44 44">
+          <circle class="ring-bg" cx="22" cy="22" r="19"/>
+          <circle class="ring-fill" id="ring-fill" cx="22" cy="22" r="19"/>
+        </svg>
+        <div class="timer-text" id="timer-ring-text">30m</div>
+      </div>
+      <div class="timer-label" id="timer-display">30:00</div>
+    </div>
+
+    <button class="topic-switcher-btn" id="switcher-btn" onclick="toggleDrawer()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Topics
+    </button>
+  </header>
+
+  <!-- Progress -->
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar"></div></div>
+
+  <!-- Topic Drawer -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="toggleDrawer()"></div>
+  <div class="topic-drawer" id="topic-drawer">
+    <div class="drawer-title">📚 Switch Topic</div>
+    <div id="drawer-topics"></div>
+  </div>
+
+  <!-- Body -->
+  <main class="exam-body" id="exam-body">
+    <!-- Question nav dots -->
+    <div class="q-nav" id="q-nav"></div>
+
+    <!-- Question card -->
+    <div class="question-card" id="q-card">
+      <div class="q-number" id="q-number">QUESTION 1 / 45</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options-list" id="options-list"></div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" id="btn-prev" onclick="prevQ()">← Previous</button>
+      <button class="btn btn-ghost" id="btn-next" onclick="nextQ()">Next →</button>
+      <span class="q-counter" id="q-counter"></span>
+    </div>
+  </main>
+
+  <!-- Finish banner -->
+  <div class="finish-banner" id="finish-banner" style="display:none">
+    <div>
+      <p><strong id="answered-count">0</strong> of 45 answered</p>
+      <p>You can submit anytime</p>
+    </div>
+    <button class="btn btn-primary" onclick="submitExam()">Submit Exam →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ RESULTS ═══════════════════════════════ -->
+<div id="results-screen" class="screen hidden">
+  <div class="results-header">
+    <div class="logo-badge" style="margin-bottom:16px"><span class="pulse-dot"></span> Exam Complete</div>
+    <h1 class="main-title" id="result-topic-title">Results</h1>
+
+    <div class="score-ring-wrap">
+      <div class="score-ring">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12" cx="80" cy="80" r="68"/>
+          <circle id="score-ring-circle" fill="none" stroke-width="12" cx="80" cy="80" r="68"
+            stroke-linecap="round"
+            stroke-dasharray="427.26"
+            stroke-dashoffset="427.26"
+            style="transition: stroke-dashoffset 1.2s ease, stroke 0.5s"/>
+        </svg>
+        <div class="score-center">
+          <div class="score-pct" id="score-pct">0%</div>
+          <div class="score-label">Score</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grade-badge" id="grade-badge">—</div>
+  </div>
+
+  <div class="stats-row" id="stats-row"></div>
+
+  <div class="review-section">
+    <div class="review-title">📋 Detailed Review</div>
+    <div id="review-list"></div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn-ghost" onclick="retakeExam()">↩ Retake This Topic</button>
+    <button class="btn btn-primary" onclick="goHome()">🏠 Choose Another Topic</button>
+  </div>
+</div>
+
+<!-- Time's Up Modal -->
+<div class="modal-overlay" id="timesup-modal">
+  <div class="modal-box">
+    <div class="modal-emoji">⏰</div>
+    <div class="modal-title">Time's Up!</div>
+    <div class="modal-sub">Your 30-minute exam period has ended.<br>Your answers have been submitted automatically.</div>
+    <button class="btn btn-primary" onclick="showResults()" style="width:100%">View My Results →</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  QUESTION BANK — 45 questions per topic, 6 topics
+//  Answer distribution: answers are varied across options
+// ═══════════════════════════════════════════════════════════════════
+
+const TOPICS = [
+  { id:'respiration', name:'Respiration', icon:'🫁',
+    color:'#00d4aa', desc:'Cellular respiration, aerobic & anaerobic processes, ATP synthesis, Krebs cycle, electron transport chain.'},
+  { id:'digestion', name:'Digestive System', icon:'🫃',
+    color:'#f59e0b', desc:'Alimentary canal, enzymes, absorption, liver functions, peristalsis, the 5 stages of digestion.'},
+  { id:'circulation', name:'Circulatory System', icon:'❤️',
+    color:'#ef4444', desc:'Heart anatomy, blood composition, pulmonary & systemic circulation, blood vessels.'},
+  { id:'excretion', name:'Excretory System', icon:'🫘',
+    color:'#7c3aed', desc:'Kidneys, nephron function, urine formation, osmoregulation, other excretory organs.'},
+  { id:'reproduction', name:'Reproduction', icon:'🧬',
+    color:'#3b82f6', desc:'Sexual & asexual reproduction, male & female reproductive systems, fertilization, flowers.'},
+  { id:'growth', name:'Growth & Development', icon:'🌱',
+    color:'#22c55e', desc:'Differences between growth and development, factors, stages, and biological processes.'}
+];
+
+const QUESTIONS = {
+
+// ──────────────────────────────── RESPIRATION ────────────────────────────────
+respiration: [
+  {q:"What is the primary purpose of cellular respiration?",opts:["To produce carbon dioxide","To generate ATP energy for cellular activities","To absorb oxygen from the atmosphere","To synthesize glucose"],a:1},
+  {q:"Which molecule is the main substrate oxidized during aerobic respiration?",opts:["Fatty acid","Amino acid","Glucose","Glycogen"],a:3},
+  {q:"Where does glycolysis take place in eukaryotic cells?",opts:["Mitochondria","Nucleus","Cytosol","Endoplasmic reticulum"],a:2},
+  {q:"How many molecules of ATP are produced directly during glycolysis?",opts:["4 net ATP","2 net ATP","6 net ATP","8 net ATP"],a:1},
+  {q:"What is the product of glycolysis from one glucose molecule?",opts:["One pyruvate","Two pyruvate","Four pyruvate","Two acetyl CoA"],a:3},
+  {q:"The Krebs cycle is also known as:",opts:["Electron transport cycle","Calvin cycle","Citric acid cycle / TCA cycle","Glycolytic pathway"],a:2},
+  {q:"How many turns of the Krebs cycle are required per glucose molecule?",opts:["One turn","Three turns","Four turns","Two turns"],a:3},
+  {q:"Which coenzyme carries high-energy electrons from the Krebs cycle to the electron transport chain?",opts:["FAD","ATP","CoA","NADH"],a:3},
+  {q:"During oxidative decarboxylation, pyruvate is converted to:",opts:["Oxaloacetate","Citrate","Acetyl CoA","Succinate"],a:2},
+  {q:"The electron transport chain is located in:",opts:["Cytosol","Outer mitochondrial membrane","Inner mitochondrial membrane","Nucleus"],a:1},
+  {q:"What is chemiosmosis?",opts:["Diffusion of electrons through a membrane","Direct synthesis of ATP from ADP","Use of a proton gradient across a membrane to drive ATP synthesis","Transport of glucose into cells"],a:2},
+  {q:"In aerobic respiration, oxygen acts as:",opts:["The final electron donor","The initial electron acceptor","The final electron acceptor","A co-enzyme"],a:2},
+  {q:"How many NADH molecules are produced per glucose during the complete aerobic respiration?",opts:["2","4","8","10"],a:3},
+  {q:"The net energy yield in the summary equation of aerobic respiration is approximately:",opts:["2 ATP per glucose","36–38 ATP per glucose","100 ATP per glucose","20 ATP per glucose"],a:1},
+  {q:"Anaerobic respiration in yeast produces:",opts:["Lactic acid and CO₂","Ethanol, CO₂, and a small amount of energy","Only ATP","Water and CO₂"],a:1},
+  {q:"In humans, anaerobic respiration during vigorous exercise produces:",opts:["Ethanol","Lactic acid","Acetyl CoA","Citric acid"],a:1},
+  {q:"Which stage of aerobic respiration produces the most ATP?",opts:["Glycolysis","Link reaction","Krebs cycle","Electron transport chain and chemiosmosis"],a:3},
+  {q:"What is the role of NAD⁺ in glycolysis?",opts:["To donate phosphate groups","To act as the final electron acceptor","To accept hydrogen ions and electrons, becoming NADH","To break down glucose directly"],a:2},
+  {q:"Substrate-level phosphorylation occurs directly in which two stages?",opts:["Krebs cycle and electron transport chain","Glycolysis and Krebs cycle","Link reaction and glycolysis","Chemiosmosis and Krebs cycle"],a:1},
+  {q:"The enzyme ATP synthase (ATPase) is powered by:",opts:["Direct NADH oxidation","A proton gradient (flow of H⁺ ions)","Glucose oxidation","FAD reduction"],a:1},
+  {q:"Which molecule is regenerated at the end of each Krebs cycle turn to accept another acetyl group?",opts:["Citrate","Succinate","Malate","Oxaloacetate"],a:3},
+  {q:"Prokaryotes lack mitochondria, so the reactions of the Krebs cycle and electron transport chain occur:",opts:["In the cytosol only","In the nucleus","On the plasma membrane and cytosol","They cannot perform aerobic respiration"],a:2},
+  {q:"During the link reaction, which gas is released as a waste product?",opts:["Oxygen","Hydrogen","Carbon dioxide","Nitrogen"],a:2},
+  {q:"Fructose 1,6-bisphosphate is an intermediate in:",opts:["The Krebs cycle","The link reaction","Glycolysis","The electron transport chain"],a:2},
+  {q:"Which of the following is NOT a product of the Krebs cycle?",opts:["CO₂","FADH₂","NADH","Glucose-6-phosphate"],a:3},
+  {q:"Aerobic respiration yields approximately how much more energy than anaerobic respiration from the same glucose?",opts:["Twice as much","Five times as much","About 19 times more","About 10 times more"],a:2},
+  {q:"External respiration refers to:",opts:["Gas exchange between cells and their environment","Gas exchange between organisms and surrounding air/water","Tissue respiration inside cells","Breakdown of glucose in the cytosol"],a:1},
+  {q:"Which respiratory pigment is found in red blood cells of vertebrates?",opts:["Haemocyanin","Myoglobin","Chlorophyll","Haemoglobin"],a:3},
+  {q:"Oxyhaemoglobin is formed when haemoglobin combines with:",opts:["Carbon dioxide","Nitrogen","Oxygen","Glucose"],a:2},
+  {q:"In alveolar gas exchange, oxygen moves from alveoli into the blood because:",opts:["The blood actively transports it","Oxygen concentration in inspired air is higher than in the blood","Blood pressure forces it across","Carbon dioxide creates a chemical gradient"],a:1},
+  {q:"Which organisms use the contractile vacuole for excretion of excess water, not for respiration?",opts:["Amoeba and Paramecium","Earthworms","Insects","Mammals"],a:0},
+  {q:"The equation C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + energy represents:",opts:["Anaerobic respiration","Photosynthesis","Aerobic respiration","Fermentation"],a:2},
+  {q:"How many carbon atoms does pyruvate contain?",opts:["6","4","2","3"],a:3},
+  {q:"Which enzyme catalyses the phosphorylation of glucose in glycolysis?",opts:["Phosphofructokinase","Pyruvate kinase","Enolase","Hexokinase"],a:3},
+  {q:"FADH₂ donates electrons to the electron transport chain and produces approximately how many ATP?",opts:["3 ATP","1.5 ATP","2 ATP","0.5 ATP"],a:2},
+  {q:"The term 'redox' in respiration stands for:",opts:["Reduction and oxidation reactions","Respiratory oxidation","Release and disposal of oxygen","Regulated decomposition"],a:0},
+  {q:"Which of the following organisms performs anaerobic respiration resulting in alcohol production?",opts:["Humans during exercise","Yeast","Bacteria producing lactic acid","Plants under normal conditions"],a:1},
+  {q:"The overall number of FADH₂ produced per glucose in the Krebs cycle is:",opts:["1","4","3","2"],a:3},
+  {q:"During glycolysis, glucose (6C) is split into pyruvate (3C) via how many enzyme-catalysed steps?",opts:["3 steps","5 steps","10 steps","7 steps"],a:2},
+  {q:"What happens to lactic acid produced in human muscles after exercise?",opts:["It is excreted in urine","It is reconverted to pyruvate or glucose in the liver when oxygen is available","It evaporates through sweat","It is exhaled as CO₂"],a:1},
+  {q:"The inner mitochondrial membrane is folded into structures called:",opts:["Vacuoles","Cisternae","Cristae","Vesicles"],a:2},
+  {q:"Unicellular organisms like Amoeba and Euglena perform gas exchange through:",opts:["Gills","Stomata","The entire body surface","Specialised respiratory organs"],a:2},
+  {q:"Fish mainly use which structure for gas exchange?",opts:["Lungs","Skin and mouth","Gills","Tracheae"],a:2},
+  {q:"Insects use which system for gas exchange?",opts:["Gills","Lungs","Tracheal system","Stomata"],a:2},
+  {q:"The respiratory quotient (RQ) for glucose (carbohydrate) is:",opts:["0.7","1.0","0.85","1.5"],a:1}
+],
+
+// ──────────────────────────────── DIGESTION ────────────────────────────────
+digestion: [
+  {q:"The process of digestion takes place in a tube known as:",opts:["The nephron","The trachea","The alimentary canal (gut)","The urethra"],a:2},
+  {q:"Which enzyme in saliva begins the chemical digestion of starch?",opts:["Lipase","Pepsin","Trypsin","Ptyalin (salivary amylase)"],a:3},
+  {q:"Peristalsis refers to:",opts:["The secretion of digestive enzymes","The rhythmic contraction and relaxation of muscles moving food along the alimentary canal","The absorption of nutrients through the intestinal wall","The chemical breakdown of proteins"],a:1},
+  {q:"The five stages of digestion in order are:",opts:["Digestion, Ingestion, Absorption, Assimilation, Egestion","Ingestion, Digestion, Absorption, Assimilation, Egestion","Absorption, Ingestion, Digestion, Egestion, Assimilation","Egestion, Digestion, Ingestion, Absorption, Assimilation"],a:1},
+  {q:"Food entering the stomach passes through which structure?",opts:["Pyloric sphincter","Cardiac sphincter","Ileocaecal valve","Epiglottis"],a:1},
+  {q:"The gastric juice in the stomach has a pH of approximately:",opts:["7 (neutral)","2 (highly acidic)","9 (alkaline)","5 (weakly acidic)"],a:1},
+  {q:"Which enzyme in gastric juice clots milk protein?",opts:["Pepsin","Lipase","Trypsin","Rennin"],a:3},
+  {q:"Bile is produced by the liver and its primary function in digestion is to:",opts:["Digest proteins into amino acids","Emulsify fats into smaller droplets","Neutralise stomach acid","Break down carbohydrates"],a:1},
+  {q:"The enzyme trypsin is secreted by the:",opts:["Stomach","Liver","Pancreas","Small intestine"],a:2},
+  {q:"In which part of the digestive system is most digestion completed?",opts:["Stomach","Large intestine","Duodenum and ileum (small intestine)","Oesophagus"],a:2},
+  {q:"Small finger-like projections that increase the surface area of the small intestine are called:",opts:["Microvilli only","Villi","Crypts of Lieberkühn","Rugae"],a:1},
+  {q:"Absorption of digested food is defined as:",opts:["The removal of undigested material","The mechanical breakdown of food by teeth","The diffusion of digested food through the intestinal wall into the blood","The chemical breakdown by enzymes"],a:2},
+  {q:"Fatty acids and glycerol are absorbed into which vessels in the villi?",opts:["Blood capillaries","Lymph vessels (lacteals)","Arterioles","Venules"],a:1},
+  {q:"The hepatic portal vein carries absorbed nutrients to the:",opts:["Heart","Kidneys","Lungs","Liver"],a:3},
+  {q:"Which of the following is NOT a function of the liver?",opts:["Deamination of amino acids","Production of bile","Synthesis of insulin","Storage of glycogen"],a:2},
+  {q:"Deamination is the process by which the liver:",opts:["Stores iron from red blood cells","Removes the amino group (-NH₂) from excess amino acids to produce urea","Converts glucose to glycogen","Produces clotting factors"],a:1},
+  {q:"Egestion differs from excretion in that egestion involves:",opts:["Removal of metabolic waste products","Removal of undigested food material from the alimentary canal","Release of water vapour through lungs","Elimination of urea through urine"],a:1},
+  {q:"The large intestine primarily functions to:",opts:["Complete protein digestion","Produce pancreatic enzymes","Absorb most water and inorganic ions from undigested material","Secrete bile"],a:2},
+  {q:"Chyme is the term for:",opts:["Undigested fibre in the large intestine","The semi-liquid mixture of food and gastric juice leaving the stomach","The bile stored in the gallbladder","Digested starch in the mouth"],a:1},
+  {q:"Which of these enzymes digests lactose?",opts:["Maltase","Sucrase","Lactase","Amylase"],a:2},
+  {q:"The pyloric sphincter controls the passage of chyme from the stomach into the:",opts:["Oesophagus","Large intestine","Duodenum","Ileum"],a:3},
+  {q:"Which statement about chemical digestion is correct?",opts:["It requires teeth and tongue","It is entirely mechanical","It involves enzymatic hydrolysis of large molecules into small absorbable ones","It occurs only in the stomach"],a:2},
+  {q:"Animals that obtain nutrition by ingesting whole organisms or pieces of organisms are called:",opts:["Holophytic","Saprophytic","Parasitic","Holozoic"],a:3},
+  {q:"The pancreatic enzyme that digests fats is:",opts:["Amylase","Protease","Lipase","Maltase"],a:2},
+  {q:"Assimilation refers to:",opts:["The mechanical churning of food in the stomach","How the body uses absorbed nutrients for metabolic processes","The removal of undigested food","The breakdown of food by bacteria in the colon"],a:1},
+  {q:"Iron from the decomposition of red blood cells is stored in the:",opts:["Spleen","Kidneys","Liver","Bone marrow"],a:2},
+  {q:"Which fat-soluble vitamins are stored in the liver?",opts:["Vitamin C and B","Vitamin A and D","Vitamin E and K only","All vitamins equally"],a:1},
+  {q:"The pancreas secretes which carbohydrate-splitting enzyme?",opts:["Diastase","Lactase","Pancreatic amylase (diastase)","Sucrase"],a:2},
+  {q:"Faeces are propelled into the rectum by:",opts:["Gravity alone","Active transport","Osmosis","Peristalsis"],a:3},
+  {q:"The process of taking food into the alimentary canal through the mouth is called:",opts:["Digestion","Egestion","Ingestion","Absorption"],a:2},
+  {q:"Which cells line the wall of the intestinal villi and absorb nutrients?",opts:["Goblet cells","Epithelial cells","Parietal cells","Chief cells"],a:1},
+  {q:"The duodenum receives bile and pancreatic juice through the:",opts:["Hepatic portal vein","Common bile duct","Pyloric sphincter","Lacteals"],a:1},
+  {q:"Symbiotic bacteria in the large intestine help decompose:",opts:["Fats","Proteins only","Undigested cellulose and remaining material","Glucose"],a:2},
+  {q:"The mechanical processes of digestion include all EXCEPT:",opts:["Chewing","Churning in the stomach","Peristalsis","Enzymatic hydrolysis"],a:3},
+  {q:"Gastric juice contains approximately what percentage of water?",opts:["50%","75%","98%","25%"],a:2},
+  {q:"Which statement best describes the function of the oesophagus?",opts:["It absorbs water","It digests proteins","It transports food from the mouth to the stomach by peristalsis","It produces hydrochloric acid"],a:2},
+  {q:"Movement of a bolus through the oesophagus is prevented from entering the trachea by the reflex action of the:",opts:["Uvula","Epiglottis","Soft palate","Larynx"],a:1},
+  {q:"The colon's main role is to absorb water; failure results in:",opts:["Constipation only","Diarrhoea if too fast, constipation if too slow","No effect on stool consistency","Complete malabsorption of nutrients"],a:1},
+  {q:"Ptyalin begins digestion of which macromolecule?",opts:["Protein","Lipid","Nucleic acid","Starch"],a:3},
+  {q:"Pepsin is most active at which pH?",opts:["pH 7 (neutral)","pH 1–2 (strongly acidic)","pH 8 (alkaline)","pH 5"],a:1},
+  {q:"The function of the gallbladder is to:",opts:["Produce bile","Break down fats directly","Store and concentrate bile until needed","Secrete insulin"],a:2},
+  {q:"Which blood vessel carries deoxygenated blood away from the digestive organs?",opts:["Hepatic artery","Hepatic portal vein","Mesenteric vein","Inferior vena cava"],a:3},
+  {q:"Exopeptidases digest proteins by:",opts:["Cleaving internal peptide bonds","Removing terminal amino acids from protein chains","Hydrolyzing lipids","Breaking polysaccharide chains"],a:1},
+  {q:"The rhythmic muscular movement called peristalsis involves coordination of which muscle types?",opts:["Cardiac and skeletal muscles","Only circular muscles","Circular and longitudinal smooth muscles","Voluntary muscles only"],a:2},
+  {q:"Which nutrient is directly absorbed without further digestion from the small intestine?",opts:["Starch","Polypeptides","Glucose (simple sugars)","Triglycerides"],a:2}
+],
+
+// ──────────────────────────────── CIRCULATION ────────────────────────────────
+circulation: [
+  {q:"The fluid component of blood is called:",opts:["Serum","Lymph","Plasma","Cytoplasm"],a:2},
+  {q:"Red blood cells (erythrocytes) are produced in the:",opts:["Liver","Spleen","Lymph nodes","Red bone marrow"],a:3},
+  {q:"Which feature of red blood cells allows maximum oxygen transport?",opts:["They have a large nucleus","They are biconcave discs with no nucleus, maximising haemoglobin content","They are square-shaped","They produce their own oxygen"],a:1},
+  {q:"White blood cells protect the body through the process of:",opts:["Haemolysis","Erythropoiesis","Phagocytosis and antibody production","Clotting"],a:2},
+  {q:"Platelets (thrombocytes) are primarily involved in:",opts:["Oxygen transport","Immunity","Blood clotting to prevent excessive bleeding","Producing plasma proteins"],a:3},
+  {q:"The heart in humans is divided into how many chambers?",opts:["Two","Three","Five","Four"],a:3},
+  {q:"Which heart chambers pump blood to the lungs?",opts:["Left atrium and left ventricle","Right ventricle","Right atrium only","Both ventricles simultaneously"],a:1},
+  {q:"Deoxygenated blood enters the heart through the superior and inferior:",opts:["Pulmonary veins","Vena cavae","Pulmonary arteries","Aortae"],a:1},
+  {q:"The pacemaker of the heart is located in the:",opts:["Atrioventricular node","Bundle of His","Left ventricle wall","Sinoatrial (SA) node"],a:3},
+  {q:"The pulmonary artery carries:",opts:["Oxygenated blood to the lungs","Deoxygenated blood from the lungs","Oxygenated blood to the body","Deoxygenated blood to the lungs"],a:3},
+  {q:"Blood pressure is regulated long-term primarily by the:",opts:["Spleen","Liver","Kidneys","Pancreas"],a:2},
+  {q:"The systemic circulation carries oxygenated blood from the:",opts:["Right heart to the lungs","Left heart to the rest of the body","Right atrium to the left atrium","Lungs to the right heart"],a:1},
+  {q:"Which blood vessels have the thinnest walls to allow exchange of nutrients and gases?",opts:["Arteries","Veins","Arterioles","Capillaries"],a:3},
+  {q:"The resting heart rate in a healthy adult is approximately:",opts:["40 beats per minute","100 beats per minute","120 beats per minute","72 beats per minute"],a:3},
+  {q:"Oxyhaemoglobin gives blood a:",opts:["Dark blue colour","Purple colour","Bright red colour","Yellow colour"],a:2},
+  {q:"The lymphatic system ultimately drains lymph into the:",opts:["Heart directly","Liver","Kidneys","Veins below the neck"],a:3},
+  {q:"Which of the following is a major risk factor for cardiovascular disease?",opts:["Regular exercise","Low cholesterol","Smoking and high blood pressure","A diet rich in fruits and vegetables"],a:2},
+  {q:"Cardiovascular disease accounts for approximately what percentage of all human deaths globally?",opts:["10%","50%","30%","80%"],a:2},
+  {q:"Heart valves prevent:",opts:["Flow of blood into arteries","Backflow of blood through the heart","Oxygenation of blood","Heart rate increase"],a:1},
+  {q:"The wall of the heart is made up of three layers; the middle contractile layer is the:",opts:["Epicardium","Pericardium","Endocardium","Myocardium"],a:3},
+  {q:"Many invertebrates (like arthropods) have an open circulatory system in which blood is called:",opts:["Lymph","Serum","Haemolymph","Plasma"],a:2},
+  {q:"Which simple organisms (e.g. sponges and jellyfish) completely lack a circulatory system?",opts:["Annelids","Diploblasts from phylum Coelenterata","Echinoderms","Molluscs"],a:1},
+  {q:"Clot formation by platelets prevents:",opts:["Immune responses","Excessive bleeding and entry of bacteria through wounds","Nutrient absorption","Oxygen transport"],a:1},
+  {q:"Blood transports which of the following to tissues?",opts:["Only oxygen","Only nutrients","Oxygen, nutrients, hormones, and metabolic waste","Only carbon dioxide"],a:2},
+  {q:"The pulmonary veins carry blood:",opts:["From the heart to the lungs","From the lungs to the left atrium (oxygenated)","From the lungs to the right atrium","From the body to the heart"],a:1},
+  {q:"In fetal circulation, blood bypasses the lungs via a shunt called the:",opts:["Foramen magnum","Ductus venosus","Ductus arteriosus","Foramen ovale"],a:3},
+  {q:"Carbon dioxide is transported in the blood mainly as:",opts:["Dissolved CO₂ in plasma","Carbamino compounds with haemoglobin","Bicarbonate ions (HCO₃⁻)","Carboxyhaemoglobin"],a:2},
+  {q:"The heartbeat is initiated by electrical impulses originating from the SA node and conducted to the ventricles through the:",opts:["Bundle of His and Purkinje fibres","Sympathetic nerves only","Coronary arteries","SA node alone"],a:0},
+  {q:"Antigen-presenting pathogens are destroyed by which white blood cells through phagocytosis?",opts:["Erythrocytes","Platelets","Neutrophils and macrophages","B lymphocytes only"],a:2},
+  {q:"The circulatory system in vertebrates is described as 'closed' because:",opts:["Blood stays entirely within vessels and never leaves to bathe tissues directly","It only circulates at night","The heart has no openings","It does not include lymph vessels"],a:0},
+  {q:"Atherosclerosis involves:",opts:["Thinning of blood vessel walls","Buildup of plaques (fatty deposits) narrowing arteries","Overproduction of red blood cells","Dilated veins in legs"],a:1},
+  {q:"Which chamber of the heart has the thickest muscular wall because it pumps blood to the entire body?",opts:["Right atrium","Right ventricle","Left atrium","Left ventricle"],a:3},
+  {q:"The aorta carries blood from the:",opts:["Right ventricle to the lungs","Left ventricle to the systemic circulation","Lungs to the left atrium","Right atrium to the left atrium"],a:1},
+  {q:"An ECG (electrocardiogram) measures:",opts:["Blood pressure in arteries","Electrical activity of the heart","Heart valve function only","Red blood cell count"],a:1},
+  {q:"Anaemia is a condition in which:",opts:["Too many white blood cells are produced","There is an insufficient number or function of red blood cells, reducing oxygen transport","Platelet count is too high","Blood pressure is chronically elevated"],a:1},
+  {q:"Fibrinogen is a plasma protein that plays a role in:",opts:["Oxygen transport","Immune defence","Blood glucose regulation","Blood clotting"],a:3},
+  {q:"The sinuatrial node controls heart rate (sinus rhythm). Which condition results when this rhythm is abnormal?",opts:["Arrhythmia","Hypertension","Anaemia","Atherosclerosis"],a:0},
+  {q:"Plasma constitutes approximately what percentage of whole blood volume?",opts:["10%","25%","55%","90%"],a:2},
+  {q:"Lymphocytes are a type of white blood cell that:",opts:["Engulf bacteria by phagocytosis","Produce platelets","Produce antibodies and coordinate immune responses","Transport oxygen"],a:2},
+  {q:"Which of the following would increase heart rate?",opts:["High vagal tone","Activation of the parasympathetic nervous system","Low blood pressure or increased adrenaline","Low body temperature"],a:2},
+  {q:"The exchange of nutrients and wastes at capillaries occurs by:",opts:["Active transport only","Diffusion and osmosis across thin capillary walls","Bulk flow requiring energy","Peristalsis"],a:1},
+  {q:"Which statement is true about veins compared to arteries?",opts:["Veins carry blood away from the heart","Veins have thicker walls than arteries","Veins carry blood toward the heart and have valves to prevent backflow","Veins always carry oxygenated blood"],a:2},
+  {q:"The superior vena cava returns deoxygenated blood from:",opts:["The lower body","The lungs","The upper body and head","The liver"],a:2},
+  {q:"Blood volume regulation by the kidneys involves which hormone?",opts:["Insulin","Glucagon","Cortisol","Aldosterone"],a:3},
+  {q:"The hepatic portal system is unique because it connects:",opts:["Two capillary beds — from gut to liver","The heart to the liver directly","The liver to the kidneys","The lungs to the liver"],a:0}
+],
+
+// ──────────────────────────────── EXCRETION ────────────────────────────────
+excretion: [
+  {q:"Excretion is defined as the removal of:",opts:["Undigested food from the gut","All waste products including faeces","Metabolic waste products produced by chemical activities of body cells","Sweat from the skin only"],a:2},
+  {q:"Which of the following is the primary excretory organ in mammals?",opts:["Liver","Skin","Lungs","Kidney"],a:3},
+  {q:"The functional unit of the kidney is called the:",opts:["Glomerulus","Nephron","Bowman's capsule","Loop of Henle"],a:1},
+  {q:"Filtration of blood in the kidney occurs at the:",opts:["Loop of Henle","Collecting duct","Glomerulus and Bowman's capsule","Proximal convoluted tubule"],a:2},
+  {q:"The fluid that enters Bowman's capsule is called:",opts:["Urine","Blood plasma","Glomerular filtrate","Lymph"],a:3},
+  {q:"Urea is produced in the liver from the:",opts:["Breakdown of glucose","Oxidation of fatty acids","Deamination of excess amino acids","Metabolism of uric acid"],a:1},
+  {q:"Which structure in flatworms (e.g. Planaria) serves as the excretory organ?",opts:["Nephridia","Malpighian tubules","Flame cells","Contractile vacuole"],a:2},
+  {q:"Osmoregulation is the process of regulating:",opts:["Blood glucose levels","Body temperature","The osmotic concentration of body fluids","Urine pH only"],a:2},
+  {q:"Antidiuretic hormone (ADH) acts on the kidney to:",opts:["Decrease water reabsorption, producing dilute urine","Increase water reabsorption from the collecting duct, producing concentrated urine","Increase filtration rate","Decrease sodium reabsorption"],a:1},
+  {q:"In which part of the nephron is most glucose reabsorbed?",opts:["Distal convoluted tubule","Loop of Henle","Collecting duct","Proximal convoluted tubule"],a:3},
+  {q:"The loop of Henle's primary role is to:",opts:["Filter blood","Create a hypertonic medullary interstitium enabling production of concentrated urine","Reabsorb glucose","Produce urea"],a:1},
+  {q:"The kidneys receive blood via the:",opts:["Renal veins","Hepatic artery","Renal arteries","Aorta directly without branches"],a:2},
+  {q:"Which excretory product do the lungs remove from the body?",opts:["Urea","Uric acid","Carbon dioxide and water vapour","Lactic acid"],a:3},
+  {q:"The skin excretes waste through sweat glands, removing:",opts:["CO₂ only","Water, salts, and small amounts of urea","Uric acid primarily","Glucose"],a:1},
+  {q:"After glomerular filtration, selective reabsorption ensures that which substance is completely reabsorbed under normal conditions?",opts:["Urea","Uric acid","Glucose","Creatinine"],a:2},
+  {q:"Which nitrogenous waste is excreted by insects through Malpighian tubules?",opts:["Ammonia","Urea","Uric acid","Creatinine"],a:2},
+  {q:"The hormone aldosterone increases sodium reabsorption in the:",opts:["Proximal tubule","Loop of Henle ascending limb","Glomerulus","Distal tubule and collecting duct"],a:3},
+  {q:"A higher concentration of ADH in the blood results in:",opts:["More dilute urine","More concentrated urine","Increased filtration rate","Decreased blood pressure"],a:1},
+  {q:"The descending limb of the loop of Henle is permeable to:",opts:["Sodium only","Both water and salts equally","Urea only","Water (not salt)"],a:3},
+  {q:"The ascending limb of the loop of Henle is:",opts:["Permeable to water","Impermeable to water, actively pumps out sodium","Permeable to both water and ions","Where urea is secreted"],a:1},
+  {q:"Urine travels from the renal pelvis through the ureter to the:",opts:["Urethra","Kidney cortex","Urinary bladder","Renal vein"],a:2},
+  {q:"An adrenal gland sits on top of each kidney. Its main hormones in relation to kidney function are:",opts:["Insulin and glucagon","Adrenaline and cortisol for stress only","Aldosterone (regulating Na⁺) and ADH from posterior pituitary","Parathyroid hormone and calcitonin"],a:2},
+  {q:"What is the normal daily urine output in a healthy adult?",opts:["< 100 mL","5–10 litres","100–200 mL","800–2000 mL"],a:3},
+  {q:"Chronic kidney disease (CKD) is treated with dialysis when GFR falls below:",opts:["50 mL/min","30 mL/min","100 mL/min","15 mL/min"],a:3},
+  {q:"Excess CO₂ and urea in the blood would indicate:",opts:["Improved kidney function","Dehydration only","Decreased tissue respiration","Possible kidney failure"],a:3},
+  {q:"The liver is important in excretion because it:",opts:["Produces urine directly","Converts nitrogenous waste (amino groups) into urea for kidney excretion","Filters blood directly like the kidney","Produces bile for fat excretion"],a:1},
+  {q:"Which process in the nephron is the reverse of reabsorption — moving substances from capillaries into the tubule?",opts:["Filtration","Excretion","Secretion","Diffusion"],a:2},
+  {q:"Earthworms use which excretory structure?",opts:["Flame cells","Malpighian tubules","Nephridia","Contractile vacuoles"],a:3},
+  {q:"The Bowman's capsule is a cup-shaped structure surrounding the:",opts:["Loop of Henle","Collecting duct","Glomerulus","Distal convoluted tubule"],a:2},
+  {q:"The hilum of the kidney is the point where:",opts:["Nephrons begin filtration","The renal artery enters and the renal vein and ureter exit","The adrenal gland attaches","The medulla begins"],a:1},
+  {q:"The renal medulla contains the:",opts:["Glomeruli","Bowman's capsules","Loops of Henle and collecting ducts","Cortical nephrons only"],a:2},
+  {q:"Aquaporins are membrane proteins that:",opts:["Transport glucose","Selectively allow water molecules to pass across membranes","Block ion movement","Act as enzymes"],a:1},
+  {q:"The juxtaglomerular apparatus secretes the enzyme:",opts:["Aldosterone","Renin","ADH","Erythropoietin"],a:1},
+  {q:"Kidney stones (nephrolithiasis) are most commonly composed of:",opts:["Glucose crystals","Urea crystals","Calcium oxalate crystals","Protein deposits"],a:2},
+  {q:"Which of the following is correctly matched: organism – excretory organ?",opts:["Insects – nephridia","Mammals – flame cells","Flatworms – kidneys","Annelids (earthworms) – nephridia"],a:3},
+  {q:"Plants excrete waste primarily through:",opts:["Sweat glands","Kidneys","Stomata and lenticels (CO₂, O₂, water vapour)","Root surface only"],a:2},
+  {q:"Guttation in plants is the exudation of:",opts:["CO₂ through stomata","Mineral salts through roots","Liquid water droplets through leaf margins","Oxygen at night"],a:2},
+  {q:"The skin regulates body temperature by secreting sweat which cools the body through:",opts:["Conduction only","Evaporation","Convection","Radiation"],a:1},
+  {q:"After removing wastes, blood leaves the kidney through the:",opts:["Ureter","Renal artery","Renal vein","Inferior vena cava directly"],a:2},
+  {q:"Excess water in cold weather leads to MORE urine because:",opts:["Kidneys work faster in cold","Less ADH is produced as the body is not dehydrated, reducing water reabsorption","More aldosterone is produced","Blood pressure drops in cold weather"],a:1},
+  {q:"Which vitamin is synthesised by the kidney?",opts:["Vitamin A","Vitamin K","Vitamin C","Calcitriol (active Vitamin D)"],a:3},
+  {q:"The acid-base balance of blood is maintained by the kidneys by:",opts:["Secreting H⁺ ions and reabsorbing HCO₃⁻","Producing more glucose","Increasing blood pressure","Secreting aldosterone only"],a:0},
+  {q:"Haemofiltration (peritoneal dialysis) mimics the function of which specific kidney process?",opts:["Secretion","Osmoregulation of electrolytes only","Filtration and selective reabsorption","Hormone secretion"],a:2},
+  {q:"Unicellular organisms like Amoeba remove excess water via:",opts:["Nephron","Flame cells","Malpighian tubules","Contractile vacuole"],a:3},
+  {q:"The urinary system in females and males differs mainly in:",opts:["Kidney size","Number of nephrons","Length of the urethra","Presence of ureters"],a:2}
+],
+
+// ──────────────────────────────── REPRODUCTION ────────────────────────────────
+reproduction: [
+  {q:"Sexual reproduction involves:",opts:["Division of one organism into two equal halves","Fusion of two gametes from different parents to form a zygote","Budding of a parent organism","Fragmentation of an organism"],a:1},
+  {q:"The process by which a zygote develops into an embryo through repeated cell division is called:",opts:["Meiosis","Fertilisation","Cleavage / embryogenesis","Budding"],a:2},
+  {q:"Which structure in the male reproductive system produces sperm and testosterone?",opts:["Epididymis","Prostate gland","Seminal vesicles","Testes"],a:3},
+  {q:"The epididymis functions to:",opts:["Produce testosterone","Store and mature sperm cells after they leave the testes","Produce seminal fluid","Transport sperm to the urethra during ejaculation"],a:1},
+  {q:"Vas deferens transports sperm from the epididymis to the:",opts:["Prostate gland","Urethra","Bladder","Seminal vesicle directly"],a:1},
+  {q:"In the female reproductive system, which structure produces eggs and hormones like oestrogen?",opts:["Fallopian tube","Uterus","Ovary","Cervix"],a:2},
+  {q:"Fertilisation normally occurs in the:",opts:["Uterus","Vagina","Fallopian tube","Ovary"],a:2},
+  {q:"The uterus provides a suitable environment for:",opts:["Sperm production","Egg production","Fetal development during pregnancy","Ovulation"],a:3},
+  {q:"The menstrual cycle lasts on average:",opts:["14 days","21 days","35 days","28 days"],a:3},
+  {q:"During ovulation, a mature egg is released from the:",opts:["Fallopian tube","Uterus","Follicle in the ovary","Corpus luteum"],a:2},
+  {q:"The hormone FSH (follicle-stimulating hormone) stimulates:",opts:["Uterine lining to thicken","Growth of follicles in the ovary","Corpus luteum to secrete progesterone","Contraction of uterus during labour"],a:1},
+  {q:"After ovulation, the empty follicle becomes the:",opts:["Placenta","Blastocyst","Corpus luteum, which secretes progesterone","Endometrium"],a:2},
+  {q:"If fertilisation does not occur, what happens?",opts:["The corpus luteum continues indefinitely","Progesterone and oestrogen levels rise","The uterine lining is shed as menstruation","More FSH is suppressed"],a:2},
+  {q:"Binary fission is a type of asexual reproduction found in:",opts:["Yeast","Algae and sponges","Unicellular organisms like Amoeba","Flowering plants"],a:2},
+  {q:"Budding as a form of asexual reproduction occurs in:",opts:["Bacteria","Yeast and Hydra","Ferns","Mammals"],a:1},
+  {q:"Fragmentation is a form of asexual reproduction that occurs in:",opts:["Insects","Algae, coelenterates, and fungi","Mammals","Flowering plants only"],a:1},
+  {q:"Grafting is an artificial method of asexual reproduction used in:",opts:["Animal husbandry","Aquaculture","Horticulture/plant propagation","Bacterial cultures"],a:2},
+  {q:"A complete flower contains which four whorls?",opts:["Calyx, corolla, stamens, pistil","Petals, roots, leaves, stem","Sepals, petals, stamens, and anthers only","Calyx, stamens, pistil, and receptacle"],a:0},
+  {q:"The anther in a flower produces:",opts:["Eggs (ovules)","Nectar","Pollen grains (male gametes)","Fruit"],a:2},
+  {q:"The pistil consists of the stigma, style, and:",opts:["Anther","Filament","Petal","Ovary containing ovules"],a:3},
+  {q:"A bisexual flower contains both:",opts:["Calyx and corolla","Male and female structures on the same flower","Roots and stems","Stamens and petals only"],a:1},
+  {q:"A flower with only the female structure (pistil) is called a:",opts:["Staminate flower","Pistillate (carpellate) flower","Bisexual flower","Unisexual flower"],a:1},
+  {q:"Fertilisation in flowering plants occurs when pollen unites with the:",opts:["Stigma","Style","Ovule","Petal"],a:2},
+  {q:"The advantage of sexual reproduction over asexual reproduction includes:",opts:["Only one parent is needed","Offspring are genetically identical to parent","Genetic variation is produced, aiding adaptation and evolution","Reproduction is faster"],a:3},
+  {q:"Which of the following is an advantage of asexual reproduction?",opts:["Genetic variation","Mixing of genetic material","Only one parent is required, allowing rapid reproduction","Offspring better adapted to changing environments"],a:2},
+  {q:"The scrotum maintains a temperature slightly below body temperature because:",opts:["It lacks blood vessels","Normal sperm development requires a temperature lower than core body temperature","Testosterone is only produced in cooler conditions","It protects sperm from UV radiation"],a:1},
+  {q:"Seminal vesicles produce a fluid rich in fructose that provides:",opts:["Structural protection for sperm","Energy for sperm motility","Enzymes for egg penetration","Hormones"],a:1},
+  {q:"The prostate gland contributes fluid to semen that helps to:",opts:["Produce sperm","Nourish sperm and neutralise vaginal acidity","Store sperm","Transport eggs"],a:1},
+  {q:"The hormone testosterone is responsible for:",opts:["Egg production in females","Development of female secondary sexual characteristics","Thickening of uterine lining","Male secondary sexual characteristics and spermatogenesis"],a:3},
+  {q:"The hormone oestrogen in females promotes:",opts:["Beard growth","Maturation of follicles, development of female characteristics, and thickening of uterine lining","Sperm production","Corpus luteum formation"],a:1},
+  {q:"Which structure connects the ovary to the uterus and serves as the pathway for eggs?",opts:["Cervix","Vagina","Fallopian tube (oviduct)","Endometrium"],a:2},
+  {q:"The corpus luteum secretes which primary hormone?",opts:["FSH","LH","Oestrogen","Progesterone"],a:3},
+  {q:"Rhizomes are horizontal underground stems used for vegetative reproduction in:",opts:["Mango","Yeast","Ginger and banana","Oak trees"],a:2},
+  {q:"In asexual reproduction by fragmentation, each fragment:",opts:["Requires fertilisation to develop","Grows into a new organism identical to the parent","Undergoes meiosis first","Requires pollination"],a:1},
+  {q:"The cervix is:",opts:["The outer opening of the vagina","The lower narrow portion of the uterus that dilates during childbirth","A fallopian tube","The outer layer of the ovary"],a:1},
+  {q:"Female gametes (eggs) are called:",opts:["Spermatids","Spermatocytes","Ova (oocytes)","Zygotes"],a:2},
+  {q:"Implantation of the fertilised egg occurs in the:",opts:["Fallopian tube","Cervix","Endometrium of the uterus","Vagina"],a:3},
+  {q:"The calyx of a flower refers to the:",opts:["Petals collectively","Collective term for all sepals","Male reproductive organs","Female reproductive organ"],a:1},
+  {q:"The main function of petals (corolla) in insect-pollinated flowers is to:",opts:["Produce pollen","Attract pollinators through colour and scent","Protect the ovary","Produce nectar only"],a:1},
+  {q:"After fertilisation, the ovule develops into a:",opts:["Fruit","Seed","Pollen grain","Flower"],a:1},
+  {q:"The ovary of a flower, after fertilisation, develops into a:",opts:["Seed","Leaf","Fruit","Pollen grain"],a:2},
+  {q:"Which of the following would reduce the spread of disease associated with sexual reproduction?",opts:["Vegetative reproduction","Increasing genetic variation","Asexual reproduction (reduces variation in pathogens)","Cross-pollination"],a:0},
+  {q:"The LH surge in the female menstrual cycle triggers:",opts:["Menstruation","Corpus luteum regression","Follicular growth","Ovulation"],a:3},
+  {q:"Spermatogenesis refers to the production of:",opts:["Eggs","Hormones in the ovary","Sperm cells in the testes","Seminal fluid"],a:2},
+  {q:"Humans are born with a set number of egg cells that declines over time; at birth approximately how many eggs are present?",opts:["6 million","100 thousand","300 thousand","About 1 million"],a:3}
+],
+
+// ──────────────────────────────── GROWTH & DEVELOPMENT ────────────────────────────────
+growth: [
+  {q:"Growth is defined as:",opts:["Functional and behavioural changes throughout life","An irreversible increase in size, height, weight, and body proportions","Learning of new skills","A continuous process that never stops"],a:1},
+  {q:"Development, unlike growth, encompasses:",opts:["Only physical changes measurable by height","Functional, behavioural, cognitive, emotional, and social changes throughout life","Only changes that occur before adulthood","Quantitative changes in mass only"],a:1},
+  {q:"Which of the following is a key difference between growth and development?",opts:["Growth is qualitative; development is quantitative","Growth is quantitative and limited; development is qualitative and continues throughout life","Growth continues forever; development stops at adulthood","Development only occurs in plants"],a:1},
+  {q:"Cell hyperplasia refers to:",opts:["Increase in cell size","Decrease in cell number","Death of cells","Increase in cell number"],a:3},
+  {q:"Cell hypertrophy refers to:",opts:["Increase in cell number","Programmed cell death","Division of cells","Increase in cell size"],a:3},
+  {q:"Which factor is described as providing the genetic blueprint that determines growth potential?",opts:["Nutrition","Environment","Hormones","Genetics"],a:3},
+  {q:"Proper nutrition is crucial for healthy growth because:",opts:["Genes alone determine all growth outcomes","Malnutrition has no effect on development","Deficiencies can cause detrimental effects on growth and organ function","Diet only affects weight, not height or brain development"],a:2},
+  {q:"During infancy, which of the following growth milestones is expected?",opts:["Beginning of puberty","Development of abstract reasoning","Rapid increase in height and weight, rolling, sitting, first steps","Completion of brain myelination"],a:2},
+  {q:"Adolescence is characterised by:",opts:["Slow physical changes","Completion of adult height","Significant physical changes including puberty and development of social and emotional skills","Only cognitive development"],a:2},
+  {q:"Adulthood development is characterised by:",opts:["Rapid physical growth","Continuous learning, adaptation, and career development","Complete cessation of all development","Physical decline only"],a:1},
+  {q:"The myelination of the nervous system during development leads to:",opts:["Slower nerve conduction","Improved neural transmission and acquisition of new skills","Loss of reflexes","Decrease in brain size"],a:1},
+  {q:"Growth in humans typically stops after:",opts:["Age 10","Age 25–30 when adult height is reached","Age 40","Birth"],a:1},
+  {q:"Environmental factors that can impair growth and development include:",opts:["Adequate sleep and diet","Pollution, noise, and toxic substances","Balanced hormones","Regular exercise"],a:1},
+  {q:"Hormonal balance plays a significant role in development; an example is:",opts:["ADH regulating growth","Growth hormone and sex hormones directing physical development during puberty","Insulin promoting height increase","Aldosterone stimulating brain development"],a:1},
+  {q:"Which of the following best distinguishes growth from development?",opts:["Growth occurs in animals only; development in plants only","Growth is an increase in physical size (quantitative); development includes functional and behavioural changes (qualitative)","Both are identical processes","Development occurs before birth; growth after birth only"],a:1},
+  {q:"In the comparison table of growth vs development, 'timing' shows that:",opts:["Both stop at the same age","Growth stops after a certain age; development can occur throughout the lifespan","Development stops at puberty; growth continues","Neither has a time limit"],a:1},
+  {q:"The scope of development includes which of the following aspects?",opts:["Only physical changes","Physical, emotional, intellectual, and social changes","Height and weight only","Cellular division only"],a:1},
+  {q:"A measurable example of growth is:",opts:["Learning to read","Emotional maturity","Developing empathy","Increase in height and weight"],a:3},
+  {q:"An example of development that is NOT measurable by physical metrics is:",opts:["Weight gain","Increase in organ size","Emotional maturity and skill acquisition","Height increase"],a:2},
+  {q:"Which statement correctly describes the relationship between growth and development?",opts:["They are mutually exclusive and never overlap","Growth is a physical aspect of change; development encompasses functional, behavioural, and cognitive transformation throughout life","Development ends when growth ends","Growth includes all of development"],a:1},
+  {q:"The presence of which hormone primarily drives the adolescent growth spurt?",opts:["ADH","Insulin","Aldosterone","Growth hormone and sex hormones"],a:3},
+  {q:"Deficiency in which element can cause stunted growth in children?",opts:["Excess vitamin D","Adequate protein and zinc intake","Protein, iodine, and zinc deficiency","Too much calcium"],a:2},
+  {q:"Brain development in early childhood is characterised by:",opts:["Completion of all neural connections at birth","Rapid formation of synaptic connections and myelination","No significant changes after age 3","Brain shrinkage"],a:1},
+  {q:"Development can occur:",opts:["Only before birth","Only during childhood","Only during adolescence","Throughout the entire lifespan"],a:3},
+  {q:"Which of the following is a TRUE statement about growth?",opts:["Growth is reversible","Growth is primarily qualitative","Growth is easily measured and observable (quantitative change)","Growth continues at the same rate throughout life"],a:2},
+  {q:"What does 'limited to specific areas' describe in the comparison between growth and development?",opts:["Development is localised; growth is global","Growth occurs in specific areas of the body; development involves the whole person","Both are equally localised","Neither is limited to specific areas"],a:1},
+  {q:"Puberty in females is marked by:",opts:["Increased beard growth","Voice breaking","Development of breasts and commencement of menstruation","Increase in muscle mass only"],a:2},
+  {q:"The concept of neuroplasticity relates to development because:",opts:["Nerves cannot change after birth","Brain and nervous system connections can change and adapt in response to experience","Only muscles grow in response to exercise","Intelligence is fixed at birth"],a:1},
+  {q:"Which of the following occurs during the fetal development stage?",opts:["Walking and talking","Organ formation, rapid cell division, and differentiation of tissues","Puberty changes","School learning"],a:1},
+  {q:"Social development during adolescence includes:",opts:["Only academic learning","Developing identity, peer relationships, and social norms","Physical height increase","Completion of brain growth"],a:1},
+  {q:"Genetic potential for growth is modulated by:",opts:["Genetics alone with no other factors","Environmental factors such as diet, stress, and disease","Exercise only","Sleep duration only"],a:1},
+  {q:"Which of the following is an example of physical development in adulthood?",opts:["Learning a new language","Ageing-related changes such as gradual decline in bone density","Running faster","Growing 10 cm taller"],a:1},
+  {q:"Plants also exhibit growth; in plants, growth is primarily associated with:",opts:["Meiotic division of all cells","Cell division at meristematic regions and cell elongation","Differentiation in leaves only","No growth occurs in plants after germination"],a:1},
+  {q:"Secondary growth in plants refers to:",opts:["Growth in length","Increase in girth (lateral growth) due to cambium activity","Growth of roots","Growth of leaves"],a:1},
+  {q:"The study of growth and development in organisms over time is important because it:",opts:["Provides no practical applications","Only benefits farmers","Describes how living organisms change over time, which is fundamental to biology, medicine, and ecology","Only concerns human beings"],a:2},
+  {q:"Which factor can NEGATIVELY affect child development?",opts:["Adequate nutrition and safe environment","Regular exercise","Chronic stress, malnutrition, and exposure to toxins","Good parental care"],a:2},
+  {q:"The 'scope' of growth is described as:",opts:["Includes physical, emotional, and social changes","Qualitative and continuous","Primarily physical","Concerned with all body parts as a whole"],a:2},
+  {q:"Cognitive development during childhood involves:",opts:["Only learning to walk","Development of memory, problem-solving, language, and reasoning abilities","Puberty-related changes only","Only emotional changes"],a:1},
+  {q:"The process by which cells become specialised in structure and function is called:",opts:["Hypertrophy","Cell division","Differentiation","Growth"],a:3},
+  {q:"Which stage of human development has the FASTEST rate of growth?",opts:["Adolescence","Adulthood","Infancy (especially the first year of life)","Old age"],a:2},
+  {q:"In a growth chart, the S-shaped (sigmoidal) curve seen in organisms indicates:",opts:["Exponential unlimited growth","Slow start, rapid growth phase, then levelling off at a maximum","Constant linear growth","Decline then growth"],a:1},
+  {q:"Hormonal changes during puberty are triggered by the:",opts:["Kidneys","Liver","Hypothalamus and pituitary gland","Adrenal cortex alone"],a:2},
+  {q:"The fact that growth 'stops after a certain age' but development is 'continuous throughout life' means:",opts:["Adult humans can still grow in height indefinitely","Adults can no longer develop emotionally or intellectually","A person can continue to learn, develop emotionally, and adapt long after physical growth ceases","Development is only relevant in childhood"],a:2},
+  {q:"In plants, which tissue is responsible for primary growth (growth in length)?",opts:["Cork cambium","Vascular cambium","Meristematic tissue at root and shoot tips","Xylem only"],a:3},
+  {q:"The weight of a newborn human typically doubles by age:",opts:["1 year","5 years","3 months","6 months"],a:3}
+]
+
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════════
+let currentTopic = null;
+let questions = [];
+let currentQ = 0;
+let userAnswers = [];
+let timerInterval = null;
+let timeLeft = 1800; // 30 minutes
+let drawerOpen = false;
+let examSubmitted = false;
+
+// ═══════════════════════════════════════════════════════════════════
+//  HOME SCREEN SETUP
+// ═══════════════════════════════════════════════════════════════════
+function initHome() {
+  const grid = document.getElementById('topic-grid');
+  grid.innerHTML = '';
+  TOPICS.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'topic-card';
+    card.style.setProperty('--card-accent', t.color);
+    card.innerHTML = `
+      <div class="topic-icon">${t.icon}</div>
+      <div class="topic-name">${t.name}</div>
+      <div class="topic-meta">
+        <span class="meta-pill">45 Questions</span>
+        <span class="meta-pill">30 min</span>
+      </div>
+      <div class="topic-desc">${t.desc}</div>
+      <div class="start-btn-small" style="color:${t.color}">
+        Start Exam
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </div>
+    `;
+    card.onclick = () => startExam(t.id);
+    grid.appendChild(card);
+  });
+
+  // Drawer
+  const drawer = document.getElementById('drawer-topics');
+  drawer.innerHTML = '';
+  TOPICS.forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'drawer-topic';
+    item.id = 'drawer-' + t.id;
+    item.innerHTML = `
+      <span class="drawer-topic-icon">${t.icon}</span>
+      <div>
+        <div class="drawer-topic-name">${t.name}</div>
+        <div class="drawer-topic-count">45 questions</div>
+      </div>
+    `;
+    item.onclick = () => switchTopic(t.id);
+    drawer.appendChild(item);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  START EXAM
+// ═══════════════════════════════════════════════════════════════════
+function startExam(topicId) {
+  currentTopic = TOPICS.find(t => t.id === topicId);
+  questions = QUESTIONS[topicId];
+  currentQ = 0;
+  userAnswers = new Array(questions.length).fill(null);
+  timeLeft = 1800;
+  examSubmitted = false;
+
+  document.getElementById('home-screen').classList.add('hidden');
+  document.getElementById('results-screen').classList.add('hidden');
+  document.getElementById('exam-screen').classList.remove('hidden');
+
+  document.getElementById('header-topic-name').textContent = currentTopic.name;
+  document.getElementById('header-topic-label').textContent = currentTopic.icon + ' Topic';
+
+  // Update active drawer item
+  document.querySelectorAll('.drawer-topic').forEach(el => el.classList.remove('active'));
+  const activeItem = document.getElementById('drawer-' + topicId);
+  if (activeItem) activeItem.classList.add('active');
+
+  renderNavDots();
+  renderQuestion();
+  startTimer();
+  updateProgress();
+  document.getElementById('finish-banner').style.display = 'flex';
+  updateAnsweredCount();
+}
+
+function switchTopic(topicId) {
+  if (topicId === currentTopic?.id) { toggleDrawer(); return; }
+  clearInterval(timerInterval);
+  toggleDrawer();
+  startExam(topicId);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════════════════════════
+function startTimer() {
+  clearInterval(timerInterval);
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!examSubmitted) {
+        examSubmitted = true;
+        document.getElementById('timesup-modal').classList.add('show');
+      }
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  const display = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const el = document.getElementById('timer-display');
+  const ringText = document.getElementById('timer-ring-text');
+
+  el.textContent = display;
+  ringText.textContent = m > 0 ? m + 'm' : s + 's';
+
+  if (timeLeft <= 300) {
+    el.classList.add('urgent');
+  } else {
+    el.classList.remove('urgent');
+  }
+
+  // Ring animation
+  const pct = timeLeft / 1800;
+  const circ = 119.4;
+  const offset = circ - (circ * pct);
+  const ring = document.getElementById('ring-fill');
+  if (ring) {
+    ring.style.strokeDashoffset = offset;
+    if (pct < 0.25) ring.style.stroke = '#ef4444';
+    else if (pct < 0.5) ring.style.stroke = '#f59e0b';
+    else ring.style.stroke = '#00d4aa';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════════════
+function renderNavDots() {
+  const nav = document.getElementById('q-nav');
+  nav.innerHTML = '';
+  questions.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'q-dot';
+    dot.textContent = i + 1;
+    dot.id = 'dot-' + i;
+    dot.onclick = () => goToQ(i);
+    nav.appendChild(dot);
+  });
+  updateNavDots();
+}
+
+function updateNavDots() {
+  questions.forEach((_, i) => {
+    const dot = document.getElementById('dot-' + i);
+    if (!dot) return;
+    dot.className = 'q-dot';
+    if (i === currentQ) dot.classList.add('current');
+    else if (userAnswers[i] !== null) dot.classList.add('answered');
+  });
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('q-number').textContent = `QUESTION ${currentQ + 1} / ${questions.length}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-counter').textContent = `${currentQ + 1} / ${questions.length}`;
+
+  const optList = document.getElementById('options-list');
+  optList.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+
+  q.opts.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    if (userAnswers[currentQ] === i) div.classList.add('selected');
+    div.innerHTML = `
+      <span class="option-letter">${letters[i]}</span>
+      <span class="option-text">${opt}</span>
+      <span class="option-mark"></span>
+    `;
+    div.onclick = () => selectAnswer(i);
+    optList.appendChild(div);
+  });
+
+  document.getElementById('btn-prev').disabled = currentQ === 0;
+  document.getElementById('btn-next').disabled = currentQ === questions.length - 1;
+
+  // Scroll dot into view
+  const dot = document.getElementById('dot-' + currentQ);
+  if (dot) dot.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+function selectAnswer(idx) {
+  if (examSubmitted) return;
+  userAnswers[currentQ] = idx;
+  updateNavDots();
+  updateAnsweredCount();
+  renderQuestion();
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  const pct = (answered / questions.length) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function updateAnsweredCount() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  document.getElementById('answered-count').textContent = answered;
+}
+
+function prevQ() { if (currentQ > 0) { currentQ--; renderQuestion(); updateNavDots(); } }
+function nextQ() { if (currentQ < questions.length - 1) { currentQ++; renderQuestion(); updateNavDots(); } }
+function goToQ(i) { currentQ = i; renderQuestion(); updateNavDots(); }
+
+// ═══════════════════════════════════════════════════════════════════
+//  SUBMIT
+// ═══════════════════════════════════════════════════════════════════
+function submitExam() {
+  if (examSubmitted) return;
+  examSubmitted = true;
+  clearInterval(timerInterval);
+  document.getElementById('timesup-modal').classList.remove('show');
+  showResults();
+}
+
+function showResults() {
+  document.getElementById('timesup-modal').classList.remove('show');
+  document.getElementById('exam-screen').classList.add('hidden');
+  document.getElementById('results-screen').classList.remove('hidden');
+  window.scrollTo(0, 0);
+  buildResults();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RESULTS
+// ═══════════════════════════════════════════════════════════════════
+function buildResults() {
+  let correct = 0, wrong = 0, skipped = 0;
+  questions.forEach((q, i) => {
+    const ua = userAnswers[i];
+    if (ua === null) skipped++;
+    else if (ua === q.a) correct++;
+    else wrong++;
+  });
+
+  const total = questions.length;
+  const pct = Math.round((correct / total) * 100);
+
+  // Title
+  document.getElementById('result-topic-title').innerHTML =
+    `${currentTopic.icon} ${currentTopic.name}<br><span style="font-size:20px;color:var(--muted)">Results</span>`;
+
+  // Score ring
+  const circ = 427.26;
+  const offset = circ - (circ * (pct / 100));
+  const ring = document.getElementById('score-ring-circle');
+  const ringColor = pct >= 70 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#ef4444';
+  ring.style.stroke = ringColor;
+  setTimeout(() => { ring.style.strokeDashoffset = offset; }, 100);
+
+  document.getElementById('score-pct').textContent = pct + '%';
+  document.getElementById('score-pct').style.color = ringColor;
+
+  // Grade
+  let grade, gradeStyle;
+  if (pct >= 70) { grade = 'PASS'; gradeStyle = 'background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3)'; }
+  else if (pct >= 50) { grade = 'BELOW AVERAGE'; gradeStyle = 'background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)'; }
+  else { grade = 'NEEDS IMPROVEMENT'; gradeStyle = 'background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)'; }
+  const gb = document.getElementById('grade-badge');
+  gb.textContent = grade;
+  gb.style.cssText += ';' + gradeStyle;
+
+  // Stats
+  const timeTaken = 1800 - timeLeft;
+  const mm = Math.floor(timeTaken / 60);
+  const ss = timeTaken % 60;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-box"><div class="stat-val" style="color:#22c55e">${correct}</div><div class="stat-lbl">✅ Correct</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#ef4444">${wrong}</div><div class="stat-lbl">❌ Wrong</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#f59e0b">${skipped}</div><div class="stat-lbl">⏭️ Skipped</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#7c3aed">${pct}%</div><div class="stat-lbl">📊 Score</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#00d4aa">${mm}:${String(ss).padStart(2,'0')}</div><div class="stat-lbl">⏱️ Time Taken</div></div>
+  `;
+
+  // Review
+  const letters = ['A', 'B', 'C', 'D'];
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '';
+  questions.forEach((q, i) => {
+    const ua = userAnswers[i];
+    const isCorrect = ua === q.a;
+    const isSkipped = ua === null;
+    let statusClass, chipClass, chipText;
+
+    if (isSkipped) { statusClass = 'r-skipped'; chipClass = 'chip-skipped'; chipText = 'Skipped'; }
+    else if (isCorrect) { statusClass = 'r-correct'; chipClass = 'chip-correct'; chipText = 'Correct'; }
+    else { statusClass = 'r-wrong'; chipClass = 'chip-wrong'; chipText = 'Wrong'; }
+
+    const opts = q.opts.map((opt, oi) => {
+      let cls = 'review-opt ro-neutral';
+      let icon = '';
+      if (oi === q.a) { cls = 'review-opt ro-correct'; icon = '✓'; }
+      else if (oi === ua && !isCorrect) { cls = 'review-opt ro-wrong'; icon = '✗'; }
+      return `<div class="${cls}">
+        <span class="review-opt-letter">${letters[oi]}</span>
+        <span>${opt}</span>
+        ${icon ? `<span style="margin-left:auto;font-weight:700">${icon}</span>` : ''}
+      </div>`;
+    }).join('');
+
+    const item = document.createElement('div');
+    item.className = `review-item ${statusClass}`;
+    item.innerHTML = `
+      <div class="review-q-num">
+        Q${i + 1}
+        <span class="status-chip ${chipClass}">${chipText}</span>
+        ${!isSkipped && !isCorrect ? `<span style="font-size:11px;color:var(--muted)">Your answer: <b style="color:#ef4444">${letters[ua]}</b> · Correct: <b style="color:#22c55e">${letters[q.a]}</b></span>` : ''}
+        ${isSkipped ? `<span style="font-size:11px;color:var(--muted)">Correct answer: <b style="color:#22c55e">${letters[q.a]}</b></span>` : ''}
+      </div>
+      <div class="review-q-text">${q.q}</div>
+      <div class="review-answers">${opts}</div>
+    `;
+    reviewList.appendChild(item);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+function toggleDrawer() {
+  drawerOpen = !drawerOpen;
+  document.getElementById('topic-drawer').classList.toggle('open', drawerOpen);
+  document.getElementById('drawer-overlay').classList.toggle('open', drawerOpen);
+}
+
+function retakeExam() {
+  document.getElementById('results-screen').classList.add('hidden');
+  startExam(currentTopic.id);
+}
+
+function goHome() {
+  clearInterval(timerInterval);
+  document.getElementById('results-screen').classList.add('hidden');
+  document.getElementById('exam-screen').classList.add('hidden');
+  document.getElementById('home-screen').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════════
+initHome();
+</script>
+</body>
+</html>
